@@ -1,0 +1,6 @@
+:root {
+  --bg: #15161a; --surface: #22242b; --border: #343743; --muted: #8b8f9c; --accent: #6f86d1; --accent-soft: #2b3a67; --on-accent: #e6e9f7;
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+}
+body { margin: 0; background: var(--bg); color: #eceef3; }
