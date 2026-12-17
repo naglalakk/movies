@@ -27,6 +27,18 @@ Movie details come from [TMDB](https://www.themoviedb.org/). Get a free API key 
 - **Caching:** TMDB lookups are cached in `localStorage`, so each title is fetched once.
 - **Matching:** a title is matched to the top TMDB search result, so ambiguous titles may match the wrong film.
 
+## Deploy
+
+Merging to `main` builds and deploys to Cloudflare automatically (`.github/workflows/deploy.yml`). Pull requests only run the build. Add these repo secrets under Settings → Secrets and variables → Actions:
+
+| Secret                  | Value                                                        |
+| ----------------------- | ------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`  | API token with the "Edit Cloudflare Workers" template        |
+| `CLOUDFLARE_ACCOUNT_ID` | Account ID from the Cloudflare dashboard                     |
+| `VITE_TMDB_KEY`         | Your TMDB API key (baked into the public bundle at build time) |
+
+Manual deploy: `npm run build && npx wrangler deploy --config wrangler.jsonc`.
+
 ## Layout
 
 ```
