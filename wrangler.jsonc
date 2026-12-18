@@ -16,7 +16,7 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Cloudflare Access settings (see README). Empty = only DEV_USER from .dev.vars works.
+  // Cloudflare Access settings (see README). Empty = the API rejects everyone except local dev (DEV_NO_AUTH in .dev.vars).
   "vars": {
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": ""
