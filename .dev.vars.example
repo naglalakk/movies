@@ -1,2 +1,2 @@
-# Local dev only. Copy to .dev.vars (git-ignored). Acts as the signed-in user.
-DEV_USER=me@example.com
+# Local dev only. Copy to .dev.vars (git-ignored). Skips the Cloudflare Access check.
+DEV_NO_AUTH=1

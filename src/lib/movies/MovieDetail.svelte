@@ -1,6 +1,6 @@
 <script>
   import { lookup, hasKey } from './tmdb.js';
-  import { isWatched, toggleWatched, watchersOf, fixMatch } from './store.svelte.js';
+  import { isWatched, toggleWatched, fixMatch } from './store.svelte.js';
   import MatchPicker from './MatchPicker.svelte';
   import { notify } from '../toast/toast.svelte.js';
 
@@ -8,7 +8,6 @@
   let info = $state(null);
   let error = $state(null);
   let fixing = $state(false);
-  const watchers = $derived(watchersOf(movie));
 
   async function pickMatch(r) {
     if (await fixMatch(movie, r.tmdbId)) {
@@ -71,10 +70,6 @@
       {/if}
     {/if}
 
-    <p class="muted watchers">
-      {#if watchers.length}Watched by {watchers.map((w) => (w.me ? 'you' : w.name)).join(', ')}{:else}Nobody has watched this yet{/if}
-    </p>
-
     {#if fixing}
       <div class="fix">
         <MatchPicker initial={movie.title} placeholder="Search for the right movie…" onpick={pickMatch} />
@@ -103,7 +98,6 @@
   .muted { color: var(--muted); font-weight: normal; }
   .meta { font-size: 1.05rem; }
   .genres { color: var(--muted); }
-  .watchers { margin: 1rem 0 0; font-size: .9rem; }
   .fix { margin-top: .75rem; }
   .fixbtn { background: none; border: 1px solid var(--border); color: var(--muted); padding: .4rem .8rem; border-radius: 6px; cursor: pointer; }
   .fixbtn:hover { color: inherit; }

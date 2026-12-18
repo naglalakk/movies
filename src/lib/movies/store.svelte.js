@@ -3,8 +3,8 @@ import { notify } from '../toast/toast.svelte.js';
 
 const norm = (title) => title.trim().toLowerCase();
 
-// Shared list lives on the server. `watchedBy` is a list of user ids per movie.
-export const library = $state({ movies: [], users: [], me: null, status: 'loading' });
+// The list lives on the server and is shared by everyone; `watched` is one flag per movie.
+export const library = $state({ movies: [], status: 'loading' });
 
 // TMDB-derived facts (genres, rating) used for filtering, filled as lookups resolve.
 const meta = $state({});
@@ -13,7 +13,7 @@ export const setMeta = (movie, value) => (meta[movie.id] = value);
 
 async function fetchLibrary() {
   const d = await api('/api/library');
-  Object.assign(library, { movies: d.movies, users: d.users, me: d.me, status: 'ready' });
+  Object.assign(library, { movies: d.movies, status: 'ready' });
   return d;
 }
 
@@ -38,7 +38,7 @@ async function importLegacy() {
     if (added.length || watched.length) {
       await Promise.all(added.map(({ title, tmdbId }) => api('/api/movies', { method: 'POST', body: { title, tmdbId } })));
       const d = await api('/api/library');
-      const ids = d.movies.filter((m) => watched.includes(norm(m.title)) && !m.watchedBy.includes(d.me.id)).map((m) => m.id);
+      const ids = d.movies.filter((m) => watched.includes(norm(m.title)) && !m.watched).map((m) => m.id);
       await Promise.all(ids.map((id) => api(`/api/movies/${id}/watched`, { method: 'PUT', body: { watched: true } })));
     }
   } catch {
@@ -50,11 +50,7 @@ async function importLegacy() {
   return had;
 }
 
-export const isWatched = (movie) => library.me != null && movie.watchedBy.includes(library.me.id);
-
-/** Everyone who watched it, as { id, name, me }. */
-export const watchersOf = (movie) =>
-  library.users.filter((u) => movie.watchedBy.includes(u.id)).map((u) => ({ ...u, me: u.id === library.me?.id }));
+export const isWatched = (movie) => movie.watched;
 
 /** Returns 'added', 'duplicate' or 'error'. */
 export async function addMovie({ title, tmdbId }) {
@@ -81,13 +77,12 @@ export async function removeMovie(movie) {
 }
 
 export async function toggleWatched(movie) {
-  const before = movie.watchedBy;
-  const next = !isWatched(movie);
-  movie.watchedBy = next ? [...before, library.me.id] : before.filter((id) => id !== library.me.id);
+  const next = !movie.watched;
+  movie.watched = next;
   try {
     await api(`/api/movies/${movie.id}/watched`, { method: 'PUT', body: { watched: next } });
   } catch {
-    movie.watchedBy = before;
+    movie.watched = !next;
     notify("Couldn't save that — try again");
   }
 }

@@ -1,4 +1,4 @@
-import { getUser } from './auth.js';
+import { isAllowed } from './auth.js';
 import { library, addMovie, removeMovie, setWatched, fixMatch } from './movies.js';
 
 const json = (data, status) => Response.json(data, { status });
@@ -19,17 +19,16 @@ export default {
       }
     }
 
-    const user = await getUser(request, env);
-    if (!user) return json({ error: 'unauthorized' }, 401);
+    if (!(await isAllowed(request, env))) return json({ error: 'unauthorized' }, 401);
 
     try {
-      if (pathname === '/api/library' && method === 'GET') return await library(env, user);
-      if (pathname === '/api/movies' && method === 'POST') return await addMovie(env, user, await request.json());
+      if (pathname === '/api/library' && method === 'GET') return await library(env);
+      if (pathname === '/api/movies' && method === 'POST') return await addMovie(env, await request.json());
 
       const m = pathname.match(/^\/api\/movies\/(\d+)(\/watched)?$/);
       if (m) {
         const id = Number(m[1]);
-        if (m[2] && method === 'PUT') return await setWatched(env, user, id, await request.json());
+        if (m[2] && method === 'PUT') return await setWatched(env, id, await request.json());
         if (!m[2] && method === 'DELETE') return await removeMovie(env, id);
         if (!m[2] && method === 'PATCH') return await fixMatch(env, id, await request.json());
       }

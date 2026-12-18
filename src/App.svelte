@@ -55,10 +55,7 @@
 
 <main>
   <header>
-    <div class="title">
-      <h1>Movies</h1>
-      {#if library.me}<span class="me">{library.me.name}</span>{/if}
-    </div>
+    <h1>Movies</h1>
     <AddMovie />
     <div class="controls">
       <div class="tabs" role="group" aria-label="Filter movies">
@@ -109,8 +106,6 @@
 <style>
   main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
   header { margin-bottom: 1.5rem; }
-  .title { display: flex; align-items: baseline; justify-content: space-between; }
-  .me { color: var(--muted); font-size: .9rem; }
   .controls { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
   .retry { background: none; border: 1px solid var(--border); color: inherit; border-radius: 6px; padding: .25rem .6rem; cursor: pointer; }
   .tabs { display: inline-flex; background: var(--surface); border-radius: 8px; padding: 3px; gap: 2px; }

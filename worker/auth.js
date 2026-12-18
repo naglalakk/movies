@@ -1,4 +1,4 @@
-// Identifies the caller. In production the site sits behind Cloudflare Access, which
+// Decides whether the caller may use the API. In production the site sits behind Cloudflare Access, which
 // adds a signed JWT to every request. We verify that signature ourselves, because a
 // plain email header could be forged if Access were ever misconfigured.
 
@@ -37,19 +37,9 @@ async function emailFromAccess(request, env) {
   return claims.email ?? null;
 }
 
-/** Returns { id, email, name } for the caller (created on first sight), or null. */
-export async function getUser(request, env) {
-  // DEV_USER only exists in .dev.vars, never in production. X-Dev-User lets us test two people.
-  const email = env.DEV_USER
-    ? (request.headers.get('X-Dev-User') ?? env.DEV_USER)
-    : await emailFromAccess(request, env).catch(() => null);
-  if (!email) return null;
-
-  return env.DB.prepare(
-    `INSERT INTO users (email, name) VALUES (?1, ?2)
-     ON CONFLICT (email) DO UPDATE SET email = email
-     RETURNING id, email, name`,
-  )
-    .bind(email.toLowerCase(), email.split('@')[0])
-    .first();
+/** True when the caller may use the API. Cloudflare Access decides who is allowed in. */
+export async function isAllowed(request, env) {
+  // DEV_NO_AUTH only exists in .dev.vars, never in production.
+  if (env.DEV_NO_AUTH) return true;
+  return Boolean(await emailFromAccess(request, env).catch(() => null));
 }

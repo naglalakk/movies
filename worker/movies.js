@@ -21,26 +21,15 @@ async function seedOnce(env) {
 }
 
 /** Everything the app needs in one round trip. */
-export async function library(env, user) {
+export async function library(env) {
   await seedOnce(env);
-  const [movies, watches, users] = await env.DB.batch([
-    env.DB.prepare('SELECT id, title, tmdb_id AS tmdbId FROM movies ORDER BY id'),
-    env.DB.prepare('SELECT movie_id AS movieId, user_id AS userId FROM watches'),
-    env.DB.prepare('SELECT id, name FROM users ORDER BY id'),
-  ]);
-
-  const watchedBy = new Map();
-  for (const { movieId, userId } of watches.results) {
-    watchedBy.set(movieId, [...(watchedBy.get(movieId) ?? []), userId]);
-  }
-  return json({
-    me: { id: user.id, name: user.name },
-    users: users.results,
-    movies: movies.results.map((m) => ({ ...m, watchedBy: watchedBy.get(m.id) ?? [] })),
-  });
+  const { results } = await env.DB.prepare(
+    'SELECT id, title, tmdb_id AS tmdbId, watched_at IS NOT NULL AS watched FROM movies ORDER BY id',
+  ).all();
+  return json({ movies: results.map((m) => ({ ...m, watched: Boolean(m.watched) })) });
 }
 
-export async function addMovie(env, user, body) {
+export async function addMovie(env, body) {
   const title = typeof body.title === 'string' ? body.title.trim() : '';
   const tmdbId = Number.isInteger(body.tmdbId) ? body.tmdbId : null;
   if (!title || title.length > 200) return json({ error: 'invalid title' }, 400);
@@ -51,35 +40,29 @@ export async function addMovie(env, user, body) {
   if (dup) return json({ id: dup.id, duplicate: true });
 
   const row = await env.DB.prepare(
-    'INSERT INTO movies (title, title_key, tmdb_id, added_by) VALUES (?, ?, ?, ?) RETURNING id, title, tmdb_id AS tmdbId',
+    'INSERT INTO movies (title, title_key, tmdb_id) VALUES (?, ?, ?) RETURNING id, title, tmdb_id AS tmdbId',
   )
-    .bind(title, keyOf(title), tmdbId, user.id)
+    .bind(title, keyOf(title), tmdbId)
     .first();
-  return json({ ...row, watchedBy: [] }, 201);
+  return json({ ...row, watched: false }, 201);
 }
 
 export async function removeMovie(env, id) {
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM watches WHERE movie_id = ?').bind(id),
-    env.DB.prepare('DELETE FROM movies WHERE id = ?').bind(id),
-  ]);
+  await env.DB.prepare('DELETE FROM movies WHERE id = ?').bind(id).run();
   return json({ ok: true });
 }
 
 const exists = (env, id) => env.DB.prepare('SELECT 1 FROM movies WHERE id = ?').bind(id).first();
 
-/** Marks the movie watched/unwatched for the caller only. */
-export async function setWatched(env, user, id, body) {
+/** Marks the movie watched/unwatched for everyone. */
+export async function setWatched(env, id, body) {
   if (typeof body.watched !== 'boolean') return json({ error: 'watched must be a boolean' }, 400);
-  if (!(await exists(env, id))) return json({ error: 'not found' }, 404);
-
-  await (body.watched
-    ? env.DB.prepare('INSERT OR IGNORE INTO watches (user_id, movie_id) VALUES (?, ?)')
-    : env.DB.prepare('DELETE FROM watches WHERE user_id = ? AND movie_id = ?')
+  const { meta } = await env.DB.prepare(
+    'UPDATE movies SET watched_at = CASE WHEN ?1 THEN COALESCE(watched_at, CURRENT_TIMESTAMP) END WHERE id = ?2',
   )
-    .bind(user.id, id)
+    .bind(body.watched ? 1 : 0, id)
     .run();
-  return json({ ok: true });
+  return meta.changes ? json({ ok: true }) : json({ error: 'not found' }, 404);
 }
 
 /** Points a movie at a different TMDB entry. */
