@@ -1,10 +1,20 @@
 <script>
   import { lookup, hasKey } from './tmdb.js';
-  import { isWatched, toggleWatched } from './store.svelte.js';
+  import { isWatched, toggleWatched, fixMatch } from './store.svelte.js';
+  import MatchPicker from './MatchPicker.svelte';
+  import { notify } from '../toast/toast.svelte.js';
 
   let { movie, onclose, onremove } = $props();
   let info = $state(null);
   let error = $state(null);
+  let fixing = $state(false);
+
+  async function pickMatch(r) {
+    if (await fixMatch(movie, r.tmdbId)) {
+      fixing = false;
+      notify('Match updated');
+    }
+  }
 
   $effect(() => {
     info = null;
@@ -60,10 +70,19 @@
       {/if}
     {/if}
 
+    {#if fixing}
+      <div class="fix">
+        <MatchPicker initial={movie.title} placeholder="Search for the right movie…" onpick={pickMatch} />
+      </div>
+    {/if}
+
     <div class="actions">
       <button class="watch" class:on={isWatched(movie)} onclick={() => toggleWatched(movie)}>
         {isWatched(movie) ? '✓ Watched' : 'Mark as watched'}
       </button>
+      {#if hasKey}
+        <button class="fixbtn" onclick={() => (fixing = !fixing)}>{fixing ? 'Cancel' : 'Wrong movie?'}</button>
+      {/if}
       <button class="remove" onclick={() => onremove(movie)}>Remove from list</button>
     </div>
   </div>
@@ -79,7 +98,10 @@
   .muted { color: var(--muted); font-weight: normal; }
   .meta { font-size: 1.05rem; }
   .genres { color: var(--muted); }
-  .actions { margin-top: 1.25rem; display: flex; gap: .5rem; }
+  .fix { margin-top: .75rem; }
+  .fixbtn { background: none; border: 1px solid var(--border); color: var(--muted); padding: .4rem .8rem; border-radius: 6px; cursor: pointer; }
+  .fixbtn:hover { color: inherit; }
+  .actions { margin-top: .75rem; display: flex; flex-wrap: wrap; gap: .5rem; }
   .watch { background: var(--surface); border: 1px solid var(--border); color: inherit; padding: .4rem .8rem; border-radius: 6px; cursor: pointer; }
   .watch.on { background: var(--accent-soft); border-color: var(--accent); color: var(--on-accent); }
   .remove { background: none; border: 1px solid var(--border); color: var(--muted); padding: .4rem .8rem; border-radius: 6px; cursor: pointer; }

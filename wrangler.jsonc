@@ -1,10 +1,24 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "moviesnight",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-16",
   "observability": { "enabled": true },
   "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "movies",
+      "database_id": "99265ca6-55b3-465f-b70d-30fc937be74c",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Cloudflare Access settings (see README). Empty = the API rejects everyone except local dev (DEV_NO_AUTH in .dev.vars).
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
   }
 }

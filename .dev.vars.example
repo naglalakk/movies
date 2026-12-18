@@ -1,0 +1,2 @@
+# Local dev only. Copy to .dev.vars (git-ignored). Skips the Cloudflare Access check.
+DEV_NO_AUTH=1
