@@ -12,8 +12,7 @@
     {
       "binding": "DB",
       "database_name": "movies",
-      // Replace with the id printed by `npx wrangler d1 create movies`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "99265ca6-55b3-465f-b70d-30fc937be74c",
       "migrations_dir": "migrations"
     }
   ],
