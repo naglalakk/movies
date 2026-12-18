@@ -8,9 +8,15 @@ export default {
     const { pathname } = new URL(request.url);
     const { method } = request;
 
-    // Writes must be JSON: a plain cross-site HTML form can't send that, which blocks CSRF.
-    if (method !== 'GET' && !request.headers.get('content-type')?.includes('application/json')) {
-      return json({ error: 'JSON required' }, 415);
+    if (method !== 'GET') {
+      // Writes must be exactly application/json: a cross-site HTML form can't send that
+      // without a CORS preflight, which we never approve.
+      const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+      if (type !== 'application/json') return json({ error: 'JSON required' }, 415);
+      // Belt and braces: refuse writes the browser says came from another site.
+      if (!['same-origin', 'none', null].includes(request.headers.get('Sec-Fetch-Site'))) {
+        return json({ error: 'cross-site request refused' }, 403);
+      }
     }
 
     const user = await getUser(request, env);
