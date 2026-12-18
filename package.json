@@ -6,7 +6,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply movies --local",
+    "db:migrate:remote": "wrangler d1 migrations apply movies --remote"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
