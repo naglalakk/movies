@@ -1,10 +1,11 @@
 <script>
   import { lookup, hasKey } from './tmdb.js';
-  import { isWatched, toggleWatched } from './store.svelte.js';
+  import { isWatched, toggleWatched, watchersOf } from './store.svelte.js';
 
   let { movie, onselect } = $props();
   let info = $state(null);
   const watched = $derived(isWatched(movie));
+  const others = $derived(watchersOf(movie).filter((w) => !w.me));
 
   $effect(() => {
     if (!hasKey) return;
@@ -29,6 +30,9 @@
     </button>
   </div>
   <button class="name" onclick={() => onselect(movie)}>{info?.title ?? movie.title}</button>
+  {#if others.length}
+    <span class="others">✓ {others.map((w) => w.name).join(', ')}</span>
+  {/if}
 </div>
 
 <style>
@@ -39,6 +43,8 @@
   .ph { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--muted); }
   .open:hover img, .open:hover .ph { transform: translateY(-3px); }
   .name { margin-top: .4rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+
+  .others { font-size: .75rem; color: var(--muted); margin-top: .1rem; }
 
   .watched img, .watched .ph { filter: saturate(.3) brightness(.65); }
   .watched .name { opacity: .55; }
